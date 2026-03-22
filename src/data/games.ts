@@ -53,7 +53,7 @@ export interface GameData {
   price: number;
   version: string;
   serverStatus: ServerStatus;
-  sysreq: { min: SysReq; rec: SysReq };
+  sysreq: { min: SysReq; rec: SysReq; downloadSize: string };
   patchNotes: PatchNote[];
   news: NewsItem[];
   storeItems: StoreItem[];
@@ -73,6 +73,7 @@ export const GAMES: GameData[] = [
     sysreq: {
       min: { os: 'Windows 10 64-bit', cpu: 'Intel Core i5-8400', ram: '8 GB', gpu: 'NVIDIA GTX 1060 6GB', storage: '40 GB SSD' },
       rec: { os: 'Windows 11 64-bit', cpu: 'Intel Core i7-10700K', ram: '16 GB', gpu: 'NVIDIA RTX 3070', storage: '40 GB NVMe SSD' },
+      downloadSize: '38.2 GB',
     },
     patchNotes: [
       { version: '1.2.0', date: 'Mar 20, 2026', changes: ['Added Ashen Wastes biome with 12 new creatures', 'Completely reworked creature AI — pack hunting, scent tracking', 'New Obsidian-tier crafting recipes (40+ items)', 'Two new base-building modules added', 'Reworked temperature system with dynamic weather effects'] },
@@ -114,6 +115,7 @@ export const GAMES: GameData[] = [
     sysreq: {
       min: { os: 'Windows 10 64-bit', cpu: 'Intel Core i5-9600K', ram: '12 GB', gpu: 'NVIDIA GTX 1070', storage: '30 GB SSD' },
       rec: { os: 'Windows 11 64-bit', cpu: 'Intel Core i9-11900K', ram: '32 GB', gpu: 'NVIDIA RTX 3080', storage: '30 GB NVMe SSD' },
+      downloadSize: '27.5 GB',
     },
     patchNotes: [
       { version: '2.0.3', date: 'Mar 8, 2026', changes: ['Sanity drain rate reduced by 30% in archives', 'Minimum sanity threshold before hallucinations raised to 35%', 'Fixed 3 softlock scenarios in hallucination states', 'Lantern of Clarity now correctly restores sanity'] },

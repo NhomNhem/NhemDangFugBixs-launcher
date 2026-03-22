@@ -152,6 +152,11 @@ input::placeholder { color: rgba(255,255,255,0.3); }
   to   { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateY(-50%) translateX(-8px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+
 @keyframes dashFadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
@@ -249,6 +254,12 @@ input::placeholder { color: rgba(255,255,255,0.3); }
   to   { transform: translateX(0); opacity: 1; }
 }
 
+/* Bottom sheet slide-up */
+@keyframes slideUpSheet {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+
 /* Drag zones use default cursor — dragging still works via startDragging() */
 .drag-zone {
   cursor: default;
@@ -285,4 +296,12 @@ input::placeholder { color: rgba(255,255,255,0.3); }
 @keyframes pulse {
   0%, 100% { opacity: 1; box-shadow: 0 0 8px #22c55e; }
   50%       { opacity: 0.4; box-shadow: 0 0 3px #22c55e; }
+}
+
+/* Hide browser native password reveal button */
+.no-pw-reveal::-ms-reveal,
+.no-pw-reveal::-ms-clear,
+.no-pw-reveal::-webkit-credentials-auto-fill-button,
+.no-pw-reveal::-webkit-textfield-decoration-container {
+  display: none !important;
 }

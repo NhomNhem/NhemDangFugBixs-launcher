@@ -10,6 +10,12 @@
     "core:window:allow-close",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
-    "core:window:allow-start-dragging"
+    "core:window:allow-start-dragging",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-skip-taskbar",
+    "core:tray:default",
+    "process:default"
   ]
 }

@@ -20,13 +20,14 @@ export function StatusPopup({ status, onClose }: StatusPopupProps) {
       {/* Dismiss overlay */}
       <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
 
-      {/* Popup — positioned above button, arrow aligned to dot (right side) */}
+      {/* Popup — positioned to the right of the button */}
       <div style={{
         position: 'absolute',
-        // sit above the button
-        bottom: 'calc(100% + 12px)',
-        // align right edge of popup to right edge of button (dot is at right: 8px)
-        right: '-4px',
+        // vertically centered on the button
+        top: '50%',
+        transform: 'translateY(-50%)',
+        // sit to the right of the button
+        left: 'calc(100% + 12px)',
         width: '280px',
         background: '#141418',
         border: `1px solid ${c.border}`,
@@ -34,20 +35,18 @@ export function StatusPopup({ status, onClose }: StatusPopupProps) {
         padding: '14px 16px',
         zIndex: 100,
         boxShadow: '0 8px 32px rgba(0,0,0,0.7)',
-        animation: 'dashSlideUp 0.2s cubic-bezier(0.16,1,0.3,1) both',
+        animation: 'slideInRight 0.2s cubic-bezier(0.16,1,0.3,1) both',
       }}>
-        {/* Arrow — points down, aligned to dot position (right: ~11px from right edge of popup) */}
+        {/* Arrow — points left, aligned to center of button */}
         <div style={{
           position: 'absolute',
-          bottom: '-5px',
-          // dot is at button right:8px, button width 60px → dot center ~14px from right of button
-          // popup right edge = button right edge + 4px → dot is ~18px from popup right
-          right: '18px',
+          left: '-5px',
+          top: '50%',
+          transform: 'translateY(-50%) rotate(45deg)',
           width: '8px',
           height: '8px',
           background: '#141418',
-          transform: 'rotate(45deg)',
-          borderRight: `1px solid ${c.border}`,
+          borderLeft: `1px solid ${c.border}`,
           borderBottom: `1px solid ${c.border}`,
         }} />
 

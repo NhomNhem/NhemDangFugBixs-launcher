@@ -1,0 +1,52 @@
+export const TRANSLATIONS = {
+  vi: {
+    loginTitle: "Đăng Nhập",
+    username: "Tên đăng nhập",
+    password: "Mật khẩu",
+    rememberMe: "Ghi nhớ tôi",
+    forgotPass: "Quên mật khẩu?",
+    btnLogin: "Đăng Nhập",
+    noAccount: "Chưa có tài khoản? Đăng ký ngay",
+    statusDownloading: "Đang tải",
+    btnInstall: "Cài đặt ngay",
+    btnPlay: "Chơi Ngay",
+    server: "Máy chủ",
+    ping: "Độ trễ",
+    gameGenre: "Sinh tồn / Hành động",
+    requirements: "Cấu hình yêu cầu",
+    patchNotes: "Bản cập nhật",
+    online: "Trực tuyến",
+    loggingIn: "Đang đăng nhập...",
+    loginError: "Sai tên đăng nhập hoặc mật khẩu",
+    btnBuy: "Mua Ngay",
+    minReq: "Cấu hình tối thiểu",
+    recReq: "Cấu hình đề nghị",
+  },
+  en: {
+    loginTitle: "Sign In",
+    username: "Username",
+    password: "Password",
+    rememberMe: "Stay signed in",
+    forgotPass: "Forgot password?",
+    btnLogin: "Sign In",
+    noAccount: "Don't have an account? Sign up",
+    statusDownloading: "Downloading",
+    btnInstall: "Install Now",
+    btnPlay: "Play Now",
+    server: "Server",
+    ping: "Ping",
+    gameGenre: "Survival / Action",
+    requirements: "System Requirements",
+    patchNotes: "Patch Notes",
+    online: "Online",
+    loggingIn: "Signing in...",
+    loginError: "Invalid username or password",
+    btnBuy: "Buy Now",
+    minReq: "Minimum",
+    recReq: "Recommended",
+  }
+} as const;
+
+export type Lang = keyof typeof TRANSLATIONS;
+export type TranslationKey = keyof typeof TRANSLATIONS['en'];
+export type TFn = (key: TranslationKey) => string;

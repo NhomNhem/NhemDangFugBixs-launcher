@@ -66,6 +66,10 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             setup_tray(app)?;
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
             Ok(())
         })
         .on_window_event(|_window, event| {

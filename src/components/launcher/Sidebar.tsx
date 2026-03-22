@@ -36,7 +36,7 @@ export function Sidebar({ games, selectedGameId, onSelectGame, onSettings, onLog
               <div className="flex flex-col min-w-0">
                 <span className="text-sm font-medium text-white truncate">{game.name}</span>
                 {hasUpdate && (
-                  <span className="text-xs text-yellow-400">Update Available</span>
+                  <span className="text-xs text-yellow-400">{t('updateAvailable')}</span>
                 )}
               </div>
             </button>
@@ -49,13 +49,13 @@ export function Sidebar({ games, selectedGameId, onSelectGame, onSettings, onLog
           onClick={onSettings}
           className="w-full px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded transition-colors text-left"
         >
-          {t.launcher.settings}
+          {t('sidebarSettings')}
         </button>
         <button
           onClick={onLogout}
           className="w-full px-3 py-2 text-sm text-gray-300 hover:bg-gray-800 rounded transition-colors text-left"
         >
-          {t.launcher.logout}
+          {t('sidebarLogout')}
         </button>
       </div>
     </aside>

@@ -19,46 +19,35 @@ export function ActionButton({ status, onPlay, onInstall, onUpdate: _onUpdate, o
   switch (status) {
     case 'not_installed':
       return (
-        <button
-          onClick={onInstall}
-          className={`${baseClass} bg-blue-600 hover:bg-blue-700 text-white`}
-        >
-          {t.launcher.install}
+        <button onClick={onInstall} className={`${baseClass} bg-blue-600 hover:bg-blue-700 text-white`}>
+          {t('btnInstall')}
         </button>
       );
-
     case 'ready':
       return (
-        <button
-          onClick={onPlay}
-          className={`${baseClass} bg-green-600 hover:bg-green-700 text-white`}
-        >
-          {t.launcher.play}
+        <button onClick={onPlay} className={`${baseClass} bg-green-600 hover:bg-green-700 text-white`}>
+          {t('btnPlay')}
         </button>
       );
-
     case 'downloading':
       return (
         <button disabled className={`${baseClass} bg-gray-600 text-gray-300 cursor-not-allowed`}>
-          {t.launcher.downloading}
+          {t('statusDownloading')}
         </button>
       );
-
     case 'patching':
       return (
         <button disabled className={`${baseClass} bg-gray-600 text-gray-300 cursor-not-allowed`}>
-          {t.launcher.patching}
+          {t('statusPatching')}
         </button>
       );
-
     case 'launching':
       return (
         <button disabled className={`${baseClass} bg-green-700 text-gray-300 cursor-not-allowed`}>
           <LoadingSpinner size="sm" />
-          {t.launcher.launching}
+          {t('statusLaunching')}
         </button>
       );
-
     default:
       return null;
   }

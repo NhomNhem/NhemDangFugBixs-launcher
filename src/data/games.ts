@@ -1,9 +1,14 @@
+import clumsyBanner from '../assets/clumsy_dungeon/Gemini_Generated_Image_3q7k6p3q7k6p3q7k.png';
+import clumsyIcon from '../assets/clumsy_dungeon/clumsy-icon.png';
+
 export type ServerStatusLevel = 'ok' | 'warn' | 'error';
 
 export interface ServerStatus {
   level: ServerStatusLevel;
   message: string;
+  messageVi?: string;
   detail: string;
+  detailVi?: string;
 }
 
 export interface SysReq {
@@ -48,7 +53,9 @@ export interface GameData {
   name: string;
   accent: string;
   banner: string;
+  icon?: string;
   desc: string;
+  descEn?: string;
   state: 'buy' | 'install' | 'play';
   price: number;
   version: string;
@@ -62,14 +69,16 @@ export interface GameData {
 export const GAMES: GameData[] = [
   {
     id: 'arch',
-    name: 'ARCHSURVIVAL',
+    name: 'Clumsy Dungeon',
     accent: '#ef4444',
-    banner: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1200',
+    banner: clumsyBanner,
+    icon: clumsyIcon,
     desc: 'Khám phá thế giới hoang sơ, xây dựng căn cứ và thuần hóa những sinh vật tiền sử hùng mạnh.',
+    descEn: 'Explore a savage world, build your base, and tame powerful prehistoric creatures in this 3D co-op physics dungeon crawler.',
     state: 'install',
     price: 0,
     version: '1.2.0',
-    serverStatus: { level: 'ok', message: 'All systems operational', detail: 'Login, matchmaking, and game servers are running normally.' },
+    serverStatus: { level: 'ok', message: 'All systems operational', messageVi: 'Tất cả hệ thống hoạt động', detail: 'Login, matchmaking, and game servers are running normally.', detailVi: 'Máy chủ đăng nhập, ghép trận và game đang hoạt động bình thường.' },
     sysreq: {
       min: { os: 'Windows 10 64-bit', cpu: 'Intel Core i5-8400', ram: '8 GB', gpu: 'NVIDIA GTX 1060 6GB', storage: '40 GB SSD' },
       rec: { os: 'Windows 11 64-bit', cpu: 'Intel Core i7-10700K', ram: '16 GB', gpu: 'NVIDIA RTX 3070', storage: '40 GB NVMe SSD' },
@@ -108,10 +117,11 @@ export const GAMES: GameData[] = [
     accent: '#8b5cf6',
     banner: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1200',
     desc: 'Đối mặt với những nỗi kinh hoàng cổ xưa trong thung lũng bị nguyền rủa. Bạn có đủ dũng cảm?',
+    descEn: 'Face ancient horrors lurking in a cursed valley. Unravel dark mysteries and survive the eldritch nightmare.',
     state: 'buy',
     price: 299000,
     version: '2.0.3',
-    serverStatus: { level: 'warn', message: 'Scheduled maintenance', detail: 'Season 2 archive servers will be offline Mar 23, 02:00–06:00 UTC for maintenance.' },
+    serverStatus: { level: 'warn', message: 'Scheduled maintenance', messageVi: 'Bảo trì theo lịch', detail: 'Season 2 archive servers will be offline Mar 23, 02:00–06:00 UTC for maintenance.', detailVi: 'Máy chủ lưu trữ Season 2 sẽ offline ngày 23/3, 02:00–06:00 UTC để bảo trì.' },
     sysreq: {
       min: { os: 'Windows 10 64-bit', cpu: 'Intel Core i5-9600K', ram: '12 GB', gpu: 'NVIDIA GTX 1070', storage: '30 GB SSD' },
       rec: { os: 'Windows 11 64-bit', cpu: 'Intel Core i9-11900K', ram: '32 GB', gpu: 'NVIDIA RTX 3080', storage: '30 GB NVMe SSD' },

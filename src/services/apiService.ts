@@ -14,7 +14,7 @@ import { getStoreValue, setStoreValue } from '../lib/tauriStore';
 import { GAMES as MOCK_GAMES } from '../data/games';
 import type { GameData, NewsItem, StoreItem, ServerStatus, PatchNote } from '../data/games';
 
-export const USE_MOCK = true; // ← flip to false when backend is ready
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK as string | undefined) !== 'false';
 
 // ── Token helpers ─────────────────────────────────────────────────────────────
 
@@ -39,9 +39,13 @@ async function refreshAccessToken(): Promise<string | null> {
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
     if (!res.ok) return null;
-    const data = await res.json() as { access_token: string };
-    await setStoreValue(STORE_KEYS.ACCESS_TOKEN, data.access_token);
-    return data.access_token;
+    // Backend wraps: { success: true, data: { accessToken, refreshToken } }
+    const json = await res.json() as { success?: boolean; data?: { accessToken: string; refreshToken?: string } } | { accessToken: string };
+    const payload = (json && 'data' in json && json.data) ? json.data : json as { accessToken: string };
+    const newAccess = (payload as { accessToken: string }).accessToken;
+    if (!newAccess) return null;
+    await setStoreValue(STORE_KEYS.ACCESS_TOKEN, newAccess);
+    return newAccess;
   } catch {
     return null;
   }
@@ -58,24 +62,45 @@ async function authHeaders(): Promise<HeadersInit> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}, retry = true): Promise<T> {
-  const res = await fetch(BASE_URL + path, {
-    ...options,
-    headers: { ...await authHeaders(), ...options.headers },
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout
 
-  // Auto-refresh on 401
-  if (res.status === 401 && retry) {
-    const newToken = await refreshAccessToken();
-    if (newToken) return request<T>(path, options, false);
-    throw new Error('SESSION_EXPIRED');
+  let res: Response;
+  try {
+    res = await fetch(BASE_URL + path, {
+      ...options,
+      signal: controller.signal,
+      headers: { ...await authHeaders(), ...options.headers },
+    });
+  } catch (err) {
+    clearTimeout(timeout);
+    throw err;
   }
+  clearTimeout(timeout);
 
   if (!res.ok) {
+    // Backend error format: { "error": "Human message", "code": "ERROR_CODE" }
     const body = await res.json().catch(() => ({})) as { error?: string; code?: string };
-    throw new Error(body.code ?? body.error ?? `HTTP ${res.status}`);
+    const errCode = body.code ?? body.error ?? `HTTP ${res.status}`;
+
+    console.error('[API] error response:', res.status, JSON.stringify(body));
+
+    // Auto-refresh on 401 — but only for authenticated endpoints (not auth/* itself)
+    if (res.status === 401 && retry && !path.startsWith('/auth/')) {
+      const newToken = await refreshAccessToken();
+      if (newToken) return request<T>(path, options, false);
+      throw new Error('SESSION_EXPIRED');
+    }
+
+    throw new Error(errCode);
   }
 
-  return res.json() as Promise<T>;
+  // Backend wraps responses in { success: true, data: ... }
+  const json = await res.json() as { success?: boolean; data?: T } | T;
+  if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
+    return (json as { success: boolean; data: T }).data;
+  }
+  return json as T;
 }
 
 const get  = <T>(path: string) => request<T>(path);
@@ -99,6 +124,56 @@ export interface AuthResponse {
   user: AuthUser;
 }
 
+/** Raw shape from backend (camelCase) */
+interface ApiAuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: {
+    id: string;
+    email: string;
+    displayName: string;
+    systemRole: string;
+    status: string;
+  };
+}
+
+function mapAuthResponse(raw: ApiAuthResponse): AuthResponse {
+  return {
+    access_token: raw.accessToken,
+    refresh_token: raw.refreshToken,
+    user: {
+      id: raw.user.id,
+      email: raw.user.email,
+      display_name: raw.user.displayName,
+      role: raw.user.systemRole,
+    },
+  };
+}
+
+/**
+ * Register — POST /auth/register
+ * Backend expects: { email, password, display_name }
+ */
+export async function register(email: string, password: string, displayName: string): Promise<AuthResponse> {
+  if (USE_MOCK) {
+    const mock: AuthResponse = {
+      access_token: 'mock_access',
+      refresh_token: 'mock_refresh',
+      user: { id: 'u1', email, display_name: displayName, role: 'user' },
+    };
+    await saveTokens(mock.access_token, mock.refresh_token);
+    return mock;
+  }
+  const raw = await post<ApiAuthResponse>(API_ENDPOINTS.AUTH_REGISTER, {
+    email,
+    password,
+    display_name: displayName,
+  });
+  const data = mapAuthResponse(raw);
+  await saveTokens(data.access_token, data.refresh_token);
+  return data;
+}
+
 /**
  * Login — POST /auth/login
  * Backend expects: { email, password, device_info }
@@ -118,11 +193,12 @@ export async function login(email: string, password: string): Promise<AuthRespon
     throw new Error('INVALID_CREDENTIALS');
   }
 
-  const data = await post<AuthResponse>(API_ENDPOINTS.AUTH_LOGIN, {
+  const raw = await post<ApiAuthResponse>(API_ENDPOINTS.AUTH_LOGIN, {
     email,
     password,
     device_info: 'Launcher-Win',
   });
+  const data = mapAuthResponse(raw);
   await saveTokens(data.access_token, data.refresh_token);
   return data;
 }
@@ -182,9 +258,47 @@ export async function updatePassword(currentPassword: string, newPassword: strin
 
 // ── Games catalog ─────────────────────────────────────────────────────────────
 
+/** Raw shape returned by GET /games from the Golang backend */
+interface ApiGame {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  type: string;
+  price: number;
+  is_active: boolean;
+  banner_url?: string;
+  icon_url?: string;
+}
+
+/** Map backend ApiGame → frontend GameData (fills missing fields with defaults) */
+function mapApiGame(g: ApiGame): GameData {
+  // Match mock by slug for accent color only — all other data comes from API
+  const mock = MOCK_GAMES.find(m => m.id === g.slug || m.id === g.id);
+  return {
+    id: g.slug,
+    name: g.title,
+    accent: mock?.accent ?? '#ef4444',
+    banner: g.banner_url ?? mock?.banner ?? '',
+    icon: g.icon_url ?? mock?.icon,
+    desc: g.description,
+    descEn: mock?.descEn,
+    state: g.price === 0 ? 'install' : 'buy',
+    price: g.price,
+    version: mock?.version ?? '0.0.0',
+    serverStatus: mock?.serverStatus ?? { level: 'ok', message: 'Online', detail: '' },
+    sysreq: null as unknown as GameData['sysreq'],
+    patchNotes: [],
+    news: [],
+    storeItems: [],
+  };
+}
+
 export async function fetchGames(): Promise<GameData[]> {
   if (USE_MOCK) return MOCK_GAMES;
-  return get<GameData[]>(API_ENDPOINTS.GAMES);
+  const apiGames = await get<ApiGame[]>(API_ENDPOINTS.GAMES);
+  // Filter out placeholder/test games that have no banner
+  return apiGames.filter(g => g.banner_url).map(mapApiGame);
 }
 
 export async function fetchGame(slug: string): Promise<GameData> {
@@ -193,7 +307,8 @@ export async function fetchGame(slug: string): Promise<GameData> {
     if (!g) throw new Error(`Game not found: ${slug}`);
     return g;
   }
-  return get<GameData>(API_ENDPOINTS.GAME(slug));
+  const g = await get<ApiGame>(API_ENDPOINTS.GAME(slug));
+  return mapApiGame(g);
 }
 
 // ── Game version / download ───────────────────────────────────────────────────
@@ -256,7 +371,6 @@ export async function fetchLaunchInfo(slug: string): Promise<LaunchInfo> {
   }
   return get<LaunchInfo>(API_ENDPOINTS.GAME_LAUNCH(slug));
 }
-
 // ── Purchase ──────────────────────────────────────────────────────────────────
 
 export interface PurchaseGamePayload {
@@ -293,9 +407,37 @@ export async function fetchPatchNotes(slug: string): Promise<PatchNote[]> {
 
 // ── News (new endpoint — needs backend) ──────────────────────────────────────
 
+interface ApiNewsItem {
+  id: number | string;
+  tag: string;
+  tagColor: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  image?: string;
+  image_url?: string;
+  featured: boolean;
+  body: string;
+}
+
+function mapNewsItem(n: ApiNewsItem): NewsItem {
+  return {
+    id: typeof n.id === 'string' ? parseInt(n.id) || 0 : n.id,
+    tag: n.tag,
+    tagColor: n.tagColor,
+    title: n.title,
+    excerpt: n.excerpt,
+    date: n.date,
+    image: n.image ?? n.image_url ?? '',
+    featured: n.featured,
+    body: n.body,
+  };
+}
+
 export async function fetchNews(slug: string): Promise<NewsItem[]> {
   if (USE_MOCK) return MOCK_GAMES.find(g => g.id === slug)?.news ?? [];
-  return get<NewsItem[]>(API_ENDPOINTS.GAME_NEWS(slug));
+  const raw = await get<ApiNewsItem[]>(API_ENDPOINTS.GAME_NEWS(slug));
+  return raw.map(mapNewsItem);
 }
 
 export async function fetchNewsItem(slug: string, newsId: number): Promise<NewsItem> {
@@ -304,10 +446,36 @@ export async function fetchNewsItem(slug: string, newsId: number): Promise<NewsI
     if (!item) throw new Error('News item not found');
     return item;
   }
-  return get<NewsItem>(API_ENDPOINTS.GAME_NEWS_ITEM(slug, newsId));
+  const raw = await get<ApiNewsItem>(API_ENDPOINTS.GAME_NEWS_ITEM(slug, newsId));
+  return mapNewsItem(raw);
 }
 
 // ── Store (new endpoint — needs backend) ─────────────────────────────────────
+
+interface ApiStoreItem {
+  id: number | string;
+  name: string;
+  category: string;
+  price: number;
+  rarity: string;
+  rarityColor: string;
+  image?: string;
+  image_url?: string;
+  badge: string | null;
+}
+
+function mapStoreItem(s: ApiStoreItem): StoreItem {
+  return {
+    id: typeof s.id === 'string' ? parseInt(s.id) || 0 : s.id,
+    name: s.name,
+    category: s.category,
+    price: s.price,
+    rarity: s.rarity,
+    rarityColor: s.rarityColor,
+    image: s.image ?? s.image_url ?? '',
+    badge: s.badge,
+  };
+}
 
 export async function fetchStoreItems(slug: string, category?: string): Promise<StoreItem[]> {
   if (USE_MOCK) {
@@ -315,7 +483,8 @@ export async function fetchStoreItems(slug: string, category?: string): Promise<
     return category && category !== 'All' ? items.filter(i => i.category === category) : items;
   }
   const path = API_ENDPOINTS.GAME_STORE(slug) + (category && category !== 'All' ? `?category=${category}` : '');
-  return get<StoreItem[]>(path);
+  const raw = await get<ApiStoreItem[]>(path);
+  return raw.map(mapStoreItem);
 }
 
 export async function purchaseStoreItem(itemId: number, slug: string): Promise<{ success: boolean }> {

@@ -1,7 +1,7 @@
 import { Download, Play, ShieldCheck, Monitor, FileText, ShoppingCart } from 'lucide-react';
 import { StatusButton } from './StatusButton';
 import type { GameData, NewsItem } from '../../data/games';
-import type { TFn } from '../../lib/translations';
+import { useI18nContext } from '../../context/I18nContext';
 
 interface OverviewTabProps {
   game: GameData;
@@ -10,7 +10,6 @@ interface OverviewTabProps {
   isFinished: boolean;
   isRunning: boolean;
   progress: number;
-  t: TFn;
   onAction: () => void;
   onShowSysReq: () => void;
   onShowPatchNotes: () => void;
@@ -19,9 +18,11 @@ interface OverviewTabProps {
 
 export function OverviewTab({
   game, gameKey, isDownloading, isFinished, isRunning, progress,
-  t, onAction, onShowSysReq, onNavigateToPatchNotes,
+  onAction, onShowSysReq, onNavigateToPatchNotes,
 }: OverviewTabProps) {
+  const { t, language } = useI18nContext();
   const handlePatchNotes = () => {
+    if (!game.patchNotes?.length) return;
     const latest = game.patchNotes[0];
     const body = game.patchNotes.map(p =>
       `v${p.version} — ${p.date}\n${p.changes.map(c => `• ${c}`).join('\n')}`
@@ -44,7 +45,7 @@ export function OverviewTab({
     <div key={gameKey} style={{ position: 'relative', zIndex: 20, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 56px', maxWidth: '600px' }}>
       <div className="dash-badge" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.5)' }}>
         <ShieldCheck size={12} style={{ color: game.accent }} />
-        <span>NhomToong Certified</span>
+        <span>{t('certified')}</span>
       </div>
 
       <h1 className="dash-title" style={{ fontWeight: 900, fontStyle: 'italic', textTransform: 'uppercase', fontSize: 'clamp(40px, 6vw, 68px)', lineHeight: 0.95, letterSpacing: '-0.04em', marginBottom: '14px', wordBreak: 'break-word' }}>
@@ -59,7 +60,9 @@ export function OverviewTab({
         ))}
       </div>
 
-      <p className="dash-desc" style={{ color: '#94a3b8', fontSize: '14px', lineHeight: 1.65, marginBottom: '32px', maxWidth: '480px' }}>{game.desc}</p>
+      <p className="dash-desc" style={{ color: '#94a3b8', fontSize: '14px', lineHeight: 1.65, marginBottom: '32px', maxWidth: '480px' }}>
+        {language === 'en' && game.descEn ? game.descEn : game.desc}
+      </p>
 
       {/* Action buttons */}
       <div className="dash-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

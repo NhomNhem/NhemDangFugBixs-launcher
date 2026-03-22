@@ -20,13 +20,14 @@
         "minHeight": 600,
         "decorations": false,
         "transparent": true,
+        "visible": true,
         "alwaysOnTop": false,
         "skipTaskbar": false,
         "center": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' http://localhost:8080 https://api.nhomtoong.com https://images.unsplash.com; img-src 'self' data: https: http://localhost:8080; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { ServerStatus } from '../../data/games';
+import { useI18nContext } from '../../context/I18nContext';
 
 interface StatusPopupProps {
   status: ServerStatus;
@@ -13,7 +14,10 @@ const COLOR = {
 };
 
 export function StatusPopup({ status, onClose }: StatusPopupProps) {
+  const { language } = useI18nContext();
   const c = COLOR[status.level];
+  const message = language === 'vi' && status.messageVi ? status.messageVi : status.message;
+  const detail  = language === 'vi' && status.detailVi  ? status.detailVi  : status.detail;
 
   return (
     <>
@@ -60,7 +64,7 @@ export function StatusPopup({ status, onClose }: StatusPopupProps) {
             <span style={{
               fontSize: '11px', fontWeight: 800, textTransform: 'uppercase',
               letterSpacing: '0.08em', color: c.text,
-            }}>{status.message}</span>
+            }}>{message}</span>
           </div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', padding: '0', display: 'flex', lineHeight: 1 }}
             onMouseEnter={e => (e.currentTarget.style.color = 'white')}
@@ -69,7 +73,7 @@ export function StatusPopup({ status, onClose }: StatusPopupProps) {
         </div>
 
         <p style={{ fontSize: '11px', fontWeight: 500, color: 'rgba(255,255,255,0.45)', lineHeight: 1.55, margin: 0 }}>
-          {status.detail}
+          {detail}
         </p>
       </div>
     </>

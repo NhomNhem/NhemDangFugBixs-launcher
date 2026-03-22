@@ -5,10 +5,12 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { exit } from '@tauri-apps/plugin-process';
 
-import { TRANSLATIONS } from './lib/translations';
-import type { Lang, TranslationKey } from './lib/translations';
+import { useI18nContext } from './context/I18nContext';
 import { useGames } from './hooks/useGames';
 import type { GameData, NewsItem, StoreItem } from './data/games';
+import { getStoreValue } from './lib/tauriStore';
+import { STORE_KEYS } from './lib/constants';
+import { USE_MOCK } from './services/apiService';
 
 import { LoginScreen } from './components/launcher/LoginScreen';
 import { OverviewTab } from './components/launcher/OverviewTab';
@@ -27,15 +29,53 @@ const minimize = async () => { try { await getCurrentWindow().minimize(); } catc
 const startDrag = async () => { try { await getCurrentWindow().startDragging(); } catch { /* no-op */ } };
 
 export default function App() {
-  const { games: GAMES, loading: gamesLoading } = useGames();
+  const { language: lang, changeLanguage, t } = useI18nContext();
+  const { games: rawGames, loading: gamesLoading } = useGames();
+  const [GAMES, setGames] = useState<GameData[]>([]);
+  useEffect(() => { if (rawGames.length > 0) setGames(rawGames); }, [rawGames]);
 
   // Auth
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authChecked, setAuthChecked] = useState(USE_MOCK); // mock skips check
 
-  // Language
-  const [lang, setLang] = useState<Lang>('en');
+  // Check persisted session on mount
+  useEffect(() => {
+    if (USE_MOCK) return;
+    getStoreValue<string>(STORE_KEYS.ACCESS_TOKEN).then(token => {
+      if (token) setIsLoggedIn(true);
+    }).finally(() => setAuthChecked(true));
+  }, []);
+
+  // After login: fetch user library and update game states
+  useEffect(() => {
+    if (!isLoggedIn || USE_MOCK || GAMES.length === 0) return;
+    import('./services/apiService').then(({ fetchUserLibrary }) => {
+      fetchUserLibrary().then(library => {
+        const ownedSlugs = new Set(library.map((g) => g.slug));
+        setGames(prev => prev.map((g: GameData) => ({
+          ...g,
+          state: ownedSlugs.has(g.id) ? 'play' : g.state,
+        })));
+      }).catch(() => {/* non-critical */});
+    });
+  }, [isLoggedIn, GAMES.length]);
+
+  // Language dropdown
   const [showLangMenu, setShowLangMenu] = useState(false);
-  const t = (key: TranslationKey) => TRANSLATIONS[lang][key];
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showLangMenu) return;
+    const handler = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setShowLangMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showLangMenu]);
+
+
 
   // Active game
   const [activeGame, setActiveGame] = useState<GameData>({} as GameData);
@@ -172,9 +212,9 @@ export default function App() {
   };
 
   // Loading guard
-  if (gamesLoading || !activeGame.id) {
+  if (gamesLoading || !activeGame.id || !authChecked) {
     return (
-      <div style={{ width: '100vw', height: '100vh', background: '#060608', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="app-root" style={{ width: '100vw', height: '100vh', background: '#060608', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: '32px', height: '32px', border: '2px solid rgba(255,255,255,0.1)', borderTopColor: 'white', borderRadius: '50%', animation: 'spin 0.7s linear infinite' }} />
       </div>
     );
@@ -183,10 +223,9 @@ export default function App() {
   // Login view
   if (!isLoggedIn) {
     return (
-      <>
+      <div className="app-root" style={{ width: '100vw', height: '100vh' }}>
         <LoginScreen
           banner={activeGame.banner}
-          t={t}
           onLogin={() => setIsLoggedIn(true)}
           onMinimize={minimize}
           onClose={handleCloseButton}
@@ -199,13 +238,13 @@ export default function App() {
             onCancel={() => setShowCloseDialog(false)}
           />
         )}
-      </>
+      </div>
     );
   }
 
   // Dashboard view
   return (
-    <div style={{ width: '100vw', height: '100vh', display: 'flex', overflow: 'hidden' }} className="bg-[#0a0a0c] text-white select-none">
+    <div className="app-root text-white select-none" style={{ width: '100vw', height: '100vh', display: 'flex', overflow: 'hidden', background: '#0a0a0c' }}>
 
       {/* Sidebar */}
       <nav className="dash-sidebar" style={{ width: '72px', minWidth: '72px', background: '#111114', borderRight: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '20px 0', zIndex: 50, position: 'relative' }}>
@@ -217,11 +256,28 @@ export default function App() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center', justifyContent: 'center' }}>
           {GAMES.map((game, idx) => (
             <div key={game.id} onClick={() => switchGame(game)} className={`dash-sidebar-item-${idx}`}
-              style={{ width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: activeGame.id === game.id ? 'white' : 'rgba(255,255,255,0.06)', opacity: activeGame.id === game.id ? 1 : 0.5, transform: activeGame.id === game.id ? 'scale(1.1)' : 'scale(1)', transition: 'background 0.2s, opacity 0.2s, transform 0.2s, box-shadow 0.2s', boxShadow: activeGame.id === game.id ? '0 4px 16px rgba(255,255,255,0.15)' : 'none' }}
-              onMouseEnter={e => { if (activeGame.id !== game.id) { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; e.currentTarget.style.opacity = '0.8'; e.currentTarget.style.transform = 'scale(1.05)'; }}}
-              onMouseLeave={e => { if (activeGame.id !== game.id) { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.opacity = '0.5'; e.currentTarget.style.transform = 'scale(1)'; }}}
+              style={{ position: 'relative', width: '44px', height: '44px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', overflow: 'visible', flexShrink: 0 }}
             >
-              <LayoutGrid size={20} style={{ color: activeGame.id === game.id ? 'black' : 'white', pointerEvents: 'none' }} />
+              {/* Active indicator — left bar */}
+              {activeGame.id === game.id && (
+                <div style={{ position: 'absolute', left: '-12px', top: '50%', transform: 'translateY(-50%)', width: '3px', height: '24px', borderRadius: '2px', background: 'white' }} />
+              )}
+              {/* Icon */}
+              <div style={{
+                width: '44px', height: '44px', borderRadius: '12px', overflow: 'hidden',
+                opacity: activeGame.id === game.id ? 1 : 0.4,
+                transform: activeGame.id === game.id ? 'scale(1.08)' : 'scale(1)',
+                transition: 'opacity 0.2s, transform 0.2s, box-shadow 0.2s',
+                boxShadow: activeGame.id === game.id ? '0 0 0 2px white, 0 6px 20px rgba(0,0,0,0.5)' : 'none',
+              }}
+                onMouseEnter={e => { if (activeGame.id !== game.id) { e.currentTarget.style.opacity = '0.75'; e.currentTarget.style.transform = 'scale(1.05)'; }}}
+                onMouseLeave={e => { if (activeGame.id !== game.id) { e.currentTarget.style.opacity = '0.4'; e.currentTarget.style.transform = 'scale(1)'; }}}
+              >
+                {game.icon
+                  ? <img src={game.icon} alt={game.name} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
+                  : <div style={{ width: '100%', height: '100%', background: 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><LayoutGrid size={20} style={{ color: 'white' }} /></div>
+                }
+              </div>
             </div>
           ))}
         </div>
@@ -247,20 +303,24 @@ export default function App() {
         </div>
 
         {/* Header */}
-        <header className="dash-header" style={{ position: 'relative', zIndex: 20, padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <header className="dash-header" style={{ position: 'relative', zIndex: 30, padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div onMouseDown={startDrag} className="drag-zone absolute inset-0" style={{ zIndex: 0 }} />
 
           {/* Nav tabs */}
           <div className="relative flex gap-6" style={{ zIndex: 10 }}>
-            {(['overview', 'news', 'store'] as const).map((tab) => {
-              const isActive = activeTab === tab;
+            {([
+              { id: 'overview' as const, label: t('tabOverview') },
+              { id: 'news' as const,     label: t('tabNews') },
+              { id: 'store' as const,    label: t('tabStore') },
+            ]).map(({ id, label }) => {
+              const isActive = activeTab === id;
               return (
-                <span key={tab} onClick={() => { setActiveTab(tab); setSelectedNews(null); setSelectedStoreItem(null); }}
+                <span key={id} onClick={() => { setActiveTab(id); setSelectedNews(null); setSelectedStoreItem(null); }}
                   style={{ cursor: 'pointer', fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.2em', color: isActive ? 'white' : 'rgba(255,255,255,0.4)', borderBottom: isActive ? '2px solid white' : '2px solid transparent', paddingBottom: '4px', transition: 'color 0.15s, border-color 0.15s' }}
                   onMouseEnter={e => { if (!isActive) e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
                   onMouseLeave={e => { if (!isActive) e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
                 >
-                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                  {label}
                 </span>
               );
             })}
@@ -268,15 +328,26 @@ export default function App() {
 
           {/* Right controls */}
           <div className="relative flex items-center gap-3" style={{ zIndex: 10 }}>
-            <div className="relative">
-              <button onClick={() => setShowLangMenu(!showLangMenu)} className="flex items-center gap-1.5 transition-colors" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '5px 10px', borderRadius: '4px' }}>
+            <div className="relative" ref={langMenuRef}>
+              <button onClick={() => setShowLangMenu(!showLangMenu)} className="flex items-center gap-1.5 transition-colors" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '5px 10px', borderRadius: '4px' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+              >
                 <Globe size={13} style={{ color: 'rgba(255,255,255,0.6)' }} />
                 <span className="text-[10px] font-bold uppercase">{lang}</span>
               </button>
               {showLangMenu && (
-                <div className="absolute top-full right-0 mt-1 overflow-hidden" style={{ width: '120px', background: '#1a1a1e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '4px' }}>
-                  <button onClick={() => { setLang('vi'); setShowLangMenu(false); }} className="w-full text-left hover:bg-white/10 transition-colors" style={{ padding: '8px 12px', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>Vietnamese</button>
-                  <button onClick={() => { setLang('en'); setShowLangMenu(false); }} className="w-full text-left hover:bg-white/10 transition-colors" style={{ padding: '8px 12px', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>English</button>
+                <div className="absolute top-full right-0 mt-1" style={{ width: '130px', background: '#1a1a1e', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '6px', overflow: 'hidden', zIndex: 200, boxShadow: '0 8px 24px rgba(0,0,0,0.5)', animation: 'popupIn 0.15s cubic-bezier(0.16,1,0.3,1) both' }}>
+                  {([
+                    { id: 'vi' as const, label: 'Vietnamese' },
+                    { id: 'en' as const, label: 'English' },
+                  ]).map(opt => (
+                    <button key={opt.id} onClick={() => { changeLanguage(opt.id); setShowLangMenu(false); }}
+                      style={{ width: '100%', textAlign: 'left', padding: '9px 14px', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', background: lang === opt.id ? 'rgba(255,255,255,0.1)' : 'transparent', color: lang === opt.id ? 'white' : 'rgba(255,255,255,0.55)', transition: 'background 0.12s, color 0.12s', display: 'block' }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'white'; }}
+                      onMouseLeave={e => { e.currentTarget.style.background = lang === opt.id ? 'rgba(255,255,255,0.1)' : 'transparent'; e.currentTarget.style.color = lang === opt.id ? 'white' : 'rgba(255,255,255,0.55)'; }}
+                    >{opt.label}</button>
+                  ))}
                 </div>
               )}
             </div>
@@ -299,7 +370,6 @@ export default function App() {
             isFinished={isFinished}
             isRunning={isRunning}
             progress={progress}
-            t={t}
             onAction={handleAction}
             onShowSysReq={() => setShowSysReq(true)}
             onShowPatchNotes={() => setShowPatchNotes(true)}
@@ -347,7 +417,6 @@ export default function App() {
         {showSysReq && (
           <SysReqPanel
             game={activeGame}
-            t={t}
             onClose={() => setShowSysReq(false)}
           />
         )}
@@ -355,7 +424,6 @@ export default function App() {
         {showPatchNotes && (
           <PatchNotesPanel
             game={activeGame}
-            t={t}
             onClose={() => setShowPatchNotes(false)}
           />
         )}

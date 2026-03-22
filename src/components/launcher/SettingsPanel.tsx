@@ -1,8 +1,9 @@
-import { X, Settings, Gamepad2, HardDrive, User, Info, LayoutGrid, Trash2 } from 'lucide-react';
-import { SettingsSection, SettingsRow, SettingsToggle } from './SettingsHelpers';
+import { useState } from 'react';
+import { X, ChevronRight } from 'lucide-react';
+import { useI18nContext } from '../../context/I18nContext';
 import type { GameData } from '../../data/games';
 
-interface SettingsPanelProps {
+interface Props {
   games: GameData[];
   settingsTab: string;
   onTabChange: (tab: string) => void;
@@ -10,216 +11,296 @@ interface SettingsPanelProps {
   onSignOut: () => void;
 }
 
-export function SettingsPanel({ games, settingsTab, onTabChange, onClose, onSignOut }: SettingsPanelProps) {
-  const navItems = [
-    { id: 'general',  label: 'General',   icon: <Settings size={14} /> },
-    { id: 'games',    label: 'Games',     icon: <Gamepad2 size={14} /> },
-    { id: 'download', label: 'Downloads', icon: <HardDrive size={14} /> },
-    { id: 'account',  label: 'Account',   icon: <User size={14} /> },
-    { id: 'about',    label: 'About',     icon: <Info size={14} /> },
+interface ToggleProps {
+  value: boolean;
+  onChange: (v: boolean) => void;
+}
+
+function Toggle({ value, onChange }: ToggleProps) {
+  return (
+    <div
+      onClick={() => onChange(!value)}
+      style={{
+        width: '40px', height: '22px', borderRadius: '11px', cursor: 'pointer',
+        background: value ? 'white' : 'rgba(255,255,255,0.15)',
+        position: 'relative', transition: 'background 0.2s', flexShrink: 0,
+      }}
+    >
+      <div style={{
+        position: 'absolute', top: '3px',
+        left: value ? '21px' : '3px',
+        width: '16px', height: '16px', borderRadius: '50%',
+        background: value ? '#0a0a0c' : 'rgba(255,255,255,0.5)',
+        transition: 'left 0.2s, background 0.2s',
+      }} />
+    </div>
+  );
+}
+
+interface RowProps {
+  label: string;
+  desc?: string;
+  children: React.ReactNode;
+}
+
+function SettingRow({ label, desc, children }: RowProps) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+      <div style={{ flex: 1, marginRight: '24px' }}>
+        <div style={{ fontSize: '13px', fontWeight: 600, color: 'rgba(255,255,255,0.9)' }}>{label}</div>
+        {desc && <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', marginTop: '2px' }}>{desc}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SectionLabel({ label }: { label: string }) {
+  return (
+    <div style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.3)', marginTop: '24px', marginBottom: '4px' }}>
+      {label}
+    </div>
+  );
+}
+
+export function SettingsPanel({ games, settingsTab, onTabChange, onClose, onSignOut }: Props) {
+  const { t, language, changeLanguage } = useI18nContext();
+  const [closing, setClosing] = useState(false);
+
+  // Toggle states
+  const [startup, setStartup] = useState(false);
+  const [minimizeToTray, setMinimizeToTray] = useState(true);
+  const [hardwareAccel, setHardwareAccel] = useState(true);
+  const [notifyUpdates, setNotifyUpdates] = useState(true);
+  const [notifyEvents, setNotifyEvents] = useState(false);
+  const [notifyFriends, setNotifyFriends] = useState(true);
+  const [closeOnLaunch, setCloseOnLaunch] = useState(false);
+  const [reopenOnExit, setReopenOnExit] = useState(true);
+  const [verifyFiles, setVerifyFiles] = useState(false);
+  const [speedLimit, setSpeedLimit] = useState(false);
+  const [dlWhilePlaying, setDlWhilePlaying] = useState(true);
+  const [autoUpdate, setAutoUpdate] = useState(true);
+  const [twoFactor, setTwoFactor] = useState(false);
+  const [autoUpdateLauncher, setAutoUpdateLauncher] = useState(true);
+
+  const handleClose = () => {
+    setClosing(true);
+    setTimeout(onClose, 280);
+  };
+
+  const tabs = [
+    { id: 'general',   label: t('settingsGeneral') },
+    { id: 'games',     label: t('settingsGames') },
+    { id: 'downloads', label: t('settingsDownloads') },
+    { id: 'account',   label: t('settingsAccount') },
+    { id: 'about',     label: t('settingsAbout') },
   ];
 
-  return (
-    <>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, zIndex: 60, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(3px)', animation: 'dashFadeIn 0.2s ease both' }} />
-      <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: '680px', zIndex: 70, background: '#0d0d10', borderLeft: '1px solid rgba(255,255,255,0.08)', display: 'flex', flexDirection: 'column', animation: 'storeDetailIn 0.3s cubic-bezier(0.16,1,0.3,1) both', boxShadow: '-12px 0 60px rgba(0,0,0,0.7)', overflow: 'hidden' }}>
+  const panelStyle: React.CSSProperties = {
+    position: 'absolute', inset: 0, zIndex: 100,
+    background: 'rgba(0,0,0,0.6)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    animation: closing ? 'fadeOut 0.28s ease forwards' : 'fadeIn 0.2s ease both',
+  };
 
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 28px', borderBottom: '1px solid rgba(255,255,255,0.07)', flexShrink: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Settings size={15} style={{ color: 'rgba(255,255,255,0.4)' }} />
-            <span style={{ fontSize: '13px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.2em', color: 'white' }}>Settings</span>
+  const cardStyle: React.CSSProperties = {
+    width: '780px', height: '560px',
+    background: '#111114',
+    border: '1px solid rgba(255,255,255,0.08)',
+    borderRadius: '12px',
+    display: 'flex',
+    overflow: 'hidden',
+    animation: closing ? 'popupOut 0.28s cubic-bezier(0.4,0,1,1) forwards' : 'popupIn 0.25s cubic-bezier(0.16,1,0.3,1) both',
+    boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
+  };
+
+  return (
+    <div style={panelStyle}>
+      <div style={cardStyle}>
+        {/* Sidebar nav */}
+        <div style={{ width: '180px', minWidth: '180px', background: '#0d0d10', borderRight: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', padding: '20px 0' }}>
+          <div style={{ padding: '0 16px 16px', fontSize: '13px', fontWeight: 800, color: 'rgba(255,255,255,0.9)', letterSpacing: '0.04em' }}>
+            {t('settings')}
           </div>
-          <button onClick={onClose} style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, color 0.15s' }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; e.currentTarget.style.color = 'white'; }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.color = 'rgba(255,255,255,0.5)'; }}
-          ><X size={13} /></button>
+          {tabs.map(tab => {
+            const active = settingsTab === tab.id;
+            return (
+              <button key={tab.id} onClick={() => onTabChange(tab.id)}
+                style={{
+                  width: '100%', textAlign: 'left', padding: '9px 16px',
+                  fontSize: '12px', fontWeight: active ? 700 : 500,
+                  color: active ? 'white' : 'rgba(255,255,255,0.45)',
+                  background: active ? 'rgba(255,255,255,0.08)' : 'transparent',
+                  borderLeft: active ? '2px solid white' : '2px solid transparent',
+                  transition: 'background 0.15s, color 0.15s',
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                }}
+                onMouseEnter={e => { if (!active) { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}}
+                onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.45)'; }}}
+              >
+                {tab.label}
+                {active && <ChevronRight size={12} style={{ opacity: 0.5 }} />}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Body */}
-        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-          {/* Left nav */}
-          <div style={{ width: '200px', flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.06)', padding: '20px 12px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {navItems.map(item => (
-              <div key={item.id} onClick={() => onTabChange(item.id)} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 14px', borderRadius: '6px', cursor: 'pointer', background: settingsTab === item.id ? 'rgba(255,255,255,0.09)' : 'transparent', color: settingsTab === item.id ? 'white' : 'rgba(255,255,255,0.4)', transition: 'background 0.15s, color 0.15s', position: 'relative', overflow: 'hidden' }}
-                onMouseEnter={e => { if (settingsTab !== item.id) { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}}
-                onMouseLeave={e => { if (settingsTab !== item.id) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}}
-              >
-                {settingsTab === item.id && <div style={{ position: 'absolute', left: 0, top: '20%', bottom: '20%', width: '2px', borderRadius: '1px', background: 'white' }} />}
-                <span style={{ width: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{item.icon}</span>
-                <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{item.label}</span>
-              </div>
-            ))}
+        {/* Content */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          {/* Header */}
+          <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <span style={{ fontSize: '14px', fontWeight: 700, color: 'white' }}>
+              {tabs.find(t => t.id === settingsTab)?.label}
+            </span>
+            <button onClick={handleClose}
+              style={{ width: '28px', height: '28px', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.4)', transition: 'background 0.15s, color 0.15s' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; e.currentTarget.style.color = 'white'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(255,255,255,0.4)'; }}
+            >
+              <X size={15} />
+            </button>
           </div>
 
-          {/* Right content */}
-          <div style={{ flex: 1, overflow: 'hidden auto', padding: '24px 28px' }}>
+          {/* Scrollable body */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '0 24px 24px' }}>
 
+            {/* ── GENERAL ── */}
             {settingsTab === 'general' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <SettingsSection title="Application">
-                  <SettingsRow label="Language" desc="Interface display language">
-                    <select style={{ background: '#1a1a1e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: 'white', padding: '6px 10px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}>
-                      <option>English</option>
-                      <option>Tiếng Việt</option>
-                    </select>
-                  </SettingsRow>
-                  <SettingsRow label="Launch on startup" desc="Start launcher when Windows boots">
-                    <SettingsToggle />
-                  </SettingsRow>
-                  <SettingsRow label="Minimize to tray" desc="Keep running in system tray when closed">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Hardware acceleration" desc="Use GPU for launcher rendering">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                </SettingsSection>
-                <SettingsSection title="Notifications">
-                  <SettingsRow label="Game updates" desc="Notify when a game update is available">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Events & promotions" desc="News about in-game events and sales">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Friend activity" desc="When friends come online or start a game">
-                    <SettingsToggle />
-                  </SettingsRow>
-                </SettingsSection>
-              </div>
+              <>
+                <SectionLabel label={t('settingApplication')} />
+                <SettingRow label={t('settingLanguage')} desc={t('settingLanguageDesc')}>
+                  <select value={language} onChange={e => changeLanguage(e.target.value as 'en' | 'vi')}
+                    style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '6px', color: 'white', fontSize: '12px', padding: '5px 10px', outline: 'none' }}>
+                    <option value="en" style={{ background: '#1a1a1e' }}>English</option>
+                    <option value="vi" style={{ background: '#1a1a1e' }}>Tiếng Việt</option>
+                  </select>
+                </SettingRow>
+                <SettingRow label={t('settingStartup')} desc={t('settingStartupDesc')}>
+                  <Toggle value={startup} onChange={setStartup} />
+                </SettingRow>
+                <SettingRow label={t('settingMinimizeToTray')} desc={t('settingMinimizeToTrayDesc')}>
+                  <Toggle value={minimizeToTray} onChange={setMinimizeToTray} />
+                </SettingRow>
+                <SettingRow label={t('settingHardwareAccel')} desc={t('settingHardwareAccelDesc')}>
+                  <Toggle value={hardwareAccel} onChange={setHardwareAccel} />
+                </SettingRow>
+
+                <SectionLabel label={t('settingNotifications')} />
+                <SettingRow label={t('settingGameUpdates')} desc={t('settingGameUpdatesDesc')}>
+                  <Toggle value={notifyUpdates} onChange={setNotifyUpdates} />
+                </SettingRow>
+                <SettingRow label={t('settingEvents')} desc={t('settingEventsDesc')}>
+                  <Toggle value={notifyEvents} onChange={setNotifyEvents} />
+                </SettingRow>
+                <SettingRow label={t('settingFriendActivity')} desc={t('settingFriendActivityDesc')}>
+                  <Toggle value={notifyFriends} onChange={setNotifyFriends} />
+                </SettingRow>
+              </>
             )}
 
+            {/* ── GAMES ── */}
             {settingsTab === 'games' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <SettingsSection title="Installed Games">
-                  {games.map(game => (
-                    <div key={game.id} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: game.accent + '22', border: `1px solid ${game.accent}40`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <LayoutGrid size={16} style={{ color: game.accent }} />
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '12px', fontWeight: 800, color: 'white', marginBottom: '2px', letterSpacing: '0.02em' }}>{game.name}</div>
-                        <div style={{ fontSize: '10px', fontWeight: 500, color: 'rgba(255,255,255,0.3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>C:\Games\NhomToong\{game.id}</div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                        <span style={{ fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#22c55e', background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', borderRadius: '4px', padding: '2px 7px' }}>Installed</span>
-                        <button style={{ width: '28px', height: '28px', borderRadius: '6px', background: 'rgba(220,38,38,0.08)', border: '1px solid rgba(220,38,38,0.2)', color: '#f87171', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s' }}
-                          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(220,38,38,0.18)')}
-                          onMouseLeave={e => (e.currentTarget.style.background = 'rgba(220,38,38,0.08)')}
-                        ><Trash2 size={13} /></button>
-                      </div>
+              <>
+                <SectionLabel label={t('settingInstalledGames')} />
+                {games.map(game => (
+                  <div key={game.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    {game.icon
+                      ? <img src={game.icon} alt={game.name} style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }} />
+                      : <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(255,255,255,0.08)' }} />
+                    }
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600, color: 'white' }}>{game.name}</div>
+                      <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', marginTop: '1px' }}>{t('settingInstalled')}</div>
                     </div>
-                  ))}
-                </SettingsSection>
-                <SettingsSection title="Game Settings">
-                  <SettingsRow label="Close launcher on game start" desc="Hide launcher window when a game launches">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Reopen on game exit" desc="Bring launcher back when game closes">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Verify files before launch" desc="Check game integrity on each launch">
-                    <SettingsToggle />
-                  </SettingsRow>
-                </SettingsSection>
-              </div>
+                  </div>
+                ))}
+
+                <SectionLabel label="Behavior" />
+                <SettingRow label={t('settingCloseOnLaunch')} desc={t('settingCloseOnLaunchDesc')}>
+                  <Toggle value={closeOnLaunch} onChange={setCloseOnLaunch} />
+                </SettingRow>
+                <SettingRow label={t('settingReopenOnExit')} desc={t('settingReopenOnExitDesc')}>
+                  <Toggle value={reopenOnExit} onChange={setReopenOnExit} />
+                </SettingRow>
+                <SettingRow label={t('settingVerifyFiles')} desc={t('settingVerifyFilesDesc')}>
+                  <Toggle value={verifyFiles} onChange={setVerifyFiles} />
+                </SettingRow>
+              </>
             )}
 
-            {settingsTab === 'download' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <SettingsSection title="Storage">
-                  <SettingsRow label="Install directory" desc="Default location for game installations">
-                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'rgba(255,255,255,0.5)', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '5px', padding: '5px 10px', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>C:\Games\NhomToong</span>
-                      <button style={{ padding: '5px 10px', borderRadius: '5px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.15s' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.14)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.08)')}
-                      >Browse</button>
-                    </div>
-                  </SettingsRow>
-                </SettingsSection>
-                <SettingsSection title="Network">
-                  <SettingsRow label="Download speed limit" desc="Max bandwidth used during downloads">
-                    <select style={{ background: '#1a1a1e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: 'white', padding: '6px 10px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}>
-                      <option>Unlimited</option>
-                      <option>10 MB/s</option>
-                      <option>20 MB/s</option>
-                      <option>50 MB/s</option>
-                    </select>
-                  </SettingsRow>
-                  <SettingsRow label="Download while playing" desc="Allow downloads to run during gameplay">
-                    <SettingsToggle />
-                  </SettingsRow>
-                  <SettingsRow label="Auto-update games" desc="Download updates automatically in background">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                </SettingsSection>
-              </div>
+            {/* ── DOWNLOADS ── */}
+            {settingsTab === 'downloads' && (
+              <>
+                <SectionLabel label={t('settingStorage')} />
+                <SettingRow label={t('settingInstallDir')} desc={t('settingInstallDirDesc')}>
+                  <button style={{ fontSize: '11px', fontWeight: 700, padding: '5px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
+                  >{t('settingBrowse')}</button>
+                </SettingRow>
+
+                <SectionLabel label={t('settingNetwork')} />
+                <SettingRow label={t('settingSpeedLimit')} desc={t('settingSpeedLimitDesc')}>
+                  <Toggle value={speedLimit} onChange={setSpeedLimit} />
+                </SettingRow>
+                <SettingRow label={t('settingDownloadWhilePlaying')} desc={t('settingDownloadWhilePlayingDesc')}>
+                  <Toggle value={dlWhilePlaying} onChange={setDlWhilePlaying} />
+                </SettingRow>
+                <SettingRow label={t('settingAutoUpdate')} desc={t('settingAutoUpdateDesc')}>
+                  <Toggle value={autoUpdate} onChange={setAutoUpdate} />
+                </SettingRow>
+              </>
             )}
 
+            {/* ── ACCOUNT ── */}
             {settingsTab === 'account' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <SettingsSection title="Security">
-                  <SettingsRow label="Change password" desc="Update your account password">
-                    <button style={{ padding: '6px 14px', borderRadius: '6px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.6)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
-                    >Change</button>
-                  </SettingsRow>
-                  <SettingsRow label="Two-factor authentication" desc="Add an extra layer of security">
-                    <SettingsToggle />
-                  </SettingsRow>
-                </SettingsSection>
-                <SettingsSection title="Session">
-                  <SettingsRow label="Sign out" desc="Log out of your NhomToong account">
-                    <button onClick={onSignOut} style={{ padding: '6px 14px', borderRadius: '6px', background: 'rgba(220,38,38,0.12)', border: '1px solid rgba(220,38,38,0.3)', color: '#f87171', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', cursor: 'pointer', transition: 'background 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(220,38,38,0.22)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'rgba(220,38,38,0.12)')}
-                    >Sign Out</button>
-                  </SettingsRow>
-                </SettingsSection>
-              </div>
+              <>
+                <SectionLabel label={t('settingSecurity')} />
+                <SettingRow label={t('settingChangePassword')} desc={t('settingChangePasswordDesc')}>
+                  <button style={{ fontSize: '11px', fontWeight: 700, padding: '5px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
+                  >{t('settingChange')}</button>
+                </SettingRow>
+                <SettingRow label={t('settingTwoFactor')} desc={t('settingTwoFactorDesc')}>
+                  <Toggle value={twoFactor} onChange={setTwoFactor} />
+                </SettingRow>
+
+                <SectionLabel label={t('settingSession')} />
+                <SettingRow label={t('settingSignOut')} desc={t('settingSignOutDesc')}>
+                  <button onClick={onSignOut}
+                    style={{ fontSize: '11px', fontWeight: 700, padding: '5px 14px', borderRadius: '6px', background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#f87171', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.25)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.15)'; }}
+                  >{t('signOut')}</button>
+                </SettingRow>
+              </>
             )}
 
+            {/* ── ABOUT ── */}
             {settingsTab === 'about' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 0 24px', gap: '12px' }}>
-                  <div style={{ width: '64px', height: '64px', background: 'white', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 32px rgba(0,0,0,0.4)' }}>
-                    <span style={{ color: 'black', fontWeight: 900, fontSize: '24px', letterSpacing: '-0.02em' }}>NT</span>
-                  </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '16px', fontWeight: 900, color: 'white', letterSpacing: '-0.01em' }}>NhomToong Launcher</div>
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: 'rgba(255,255,255,0.35)', marginTop: '4px' }}>Version 2.0 — NT_STABLE_032026</div>
-                  </div>
-                </div>
-                <SettingsSection title="System">
-                  {[
-                    { label: 'Launcher version', value: '2.0.0' },
-                    { label: 'Build', value: 'NT_STABLE_032026' },
-                    { label: 'Platform', value: 'Windows x64' },
-                    { label: 'Tauri runtime', value: '2.x' },
-                  ].map(row => (
-                    <SettingsRow key={row.label} label={row.label} desc="">
-                      <span style={{ fontSize: '11px', fontFamily: 'monospace', fontWeight: 700, color: 'rgba(255,255,255,0.7)' }}>{row.value}</span>
-                    </SettingsRow>
-                  ))}
-                </SettingsSection>
-                <SettingsSection title="Updates">
-                  <SettingsRow label="Auto-update launcher" desc="Download launcher updates automatically">
-                    <SettingsToggle defaultOn />
-                  </SettingsRow>
-                  <SettingsRow label="Launcher update" desc="Check if a newer version is available">
-                    <button style={{ padding: '6px 14px', borderRadius: '6px', background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.7)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', cursor: 'pointer', transition: 'background 0.15s' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
-                    >Check Now</button>
-                  </SettingsRow>
-                </SettingsSection>
-              </div>
+              <>
+                <SectionLabel label={t('settingSystem')} />
+                <SettingRow label="NhomToong Launcher" desc="Version 0.1.0">
+                  <span style={{ fontSize: '11px', color: 'rgba(255,255,255,0.3)' }}>v0.1.0</span>
+                </SettingRow>
+
+                <SectionLabel label={t('settingUpdates')} />
+                <SettingRow label={t('settingAutoUpdateLauncher')} desc={t('settingAutoUpdateLauncherDesc')}>
+                  <Toggle value={autoUpdateLauncher} onChange={setAutoUpdateLauncher} />
+                </SettingRow>
+                <SettingRow label={t('settingCheckUpdate')} desc={t('settingCheckUpdateDesc')}>
+                  <button style={{ fontSize: '11px', fontWeight: 700, padding: '5px 12px', borderRadius: '6px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)', transition: 'background 0.15s' }}
+                    onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.14)'; }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.08)'; }}
+                  >{t('settingCheckNow')}</button>
+                </SettingRow>
+              </>
             )}
 
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
-// Base URL — Golang Fiber on Fly.io
-export const BASE_URL = 'https://api.nhomtoong.com';
+// Base URL — override via VITE_API_URL in .env.local for local dev
+export const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'https://api.nhomtoong.com/api/v1';
 
 // Tauri store keys
 export const STORE_KEYS = {

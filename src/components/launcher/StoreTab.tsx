@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { GameData, StoreItem } from '../../data/games';
+import { useI18nContext } from '../../context/I18nContext';
 
 interface StoreTabProps {
   game: GameData;
@@ -11,15 +13,25 @@ interface StoreTabProps {
 }
 
 export function StoreTab({ game, storeCategory, selectedItem, onCategoryChange, onSelectItem, onCloseDetail }: StoreTabProps) {
+  const { t } = useI18nContext();
+  const [closing, setClosing] = useState(false);
   const categories = ['All', ...Array.from(new Set(game.storeItems.map(i => i.category)))];
   const filtered = game.storeItems.filter(item => storeCategory === 'All' || item.category === storeCategory);
+
+  // Reset closing state when a new item is selected
+  useEffect(() => { if (selectedItem) setClosing(false); }, [selectedItem]);
+
+  const handleClose = () => {
+    setClosing(true);
+    setTimeout(onCloseDetail, 220);
+  };
 
   return (
     <div key="store" style={{ position: 'relative', zIndex: 20, flex: 1, overflow: 'hidden auto', padding: '0 40px 32px' }}>
       {/* Header */}
       <div className="dash-badge" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
         <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.3em', color: 'rgba(255,255,255,0.4)' }}>
-          Item Shop
+          {t('itemShop')}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', padding: '6px 14px' }}>
           <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#f59e0b', boxShadow: '0 0 6px #f59e0b' }} />
@@ -92,19 +104,26 @@ export function StoreTab({ game, storeCategory, selectedItem, onCategoryChange, 
       {/* Store Item Detail Panel */}
       {selectedItem && (
         <>
-          <div onClick={onCloseDetail} style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)', animation: 'dashFadeIn 0.2s ease both' }} />
+          <div
+            onClick={handleClose}
+            style={{
+              position: 'absolute', inset: 0, zIndex: 40,
+              background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(2px)',
+              animation: closing ? 'fadeOut 0.22s ease both' : 'dashFadeIn 0.2s ease both',
+            }}
+          />
           <div style={{
             position: 'absolute', top: 0, right: 0, bottom: 0, width: '320px', zIndex: 50,
             background: '#0f0f12', borderLeft: `1px solid ${selectedItem.rarityColor}30`,
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
-            animation: 'storeDetailIn 0.3s cubic-bezier(0.16,1,0.3,1) both',
+            animation: closing ? 'storeDetailOut 0.22s cubic-bezier(0.4,0,1,1) both' : 'storeDetailIn 0.3s cubic-bezier(0.16,1,0.3,1) both',
             boxShadow: `-8px 0 40px rgba(0,0,0,0.6), -1px 0 0 ${selectedItem.rarityColor}20`,
           }}>
             <div style={{ position: 'relative', height: '200px', flexShrink: 0 }}>
               <img src={selectedItem.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(to top, #0f0f12 0%, transparent 60%)` }} />
               <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(135deg, ${selectedItem.rarityColor}15 0%, transparent 60%)` }} />
-              <button onClick={onCloseDetail} style={{ position: 'absolute', top: '12px', right: '12px', width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, color 0.15s' }}
+              <button onClick={handleClose} style={{ position: 'absolute', top: '12px', right: '12px', width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.15)', color: 'rgba(255,255,255,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.15s, color 0.15s' }}
                 onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; e.currentTarget.style.color = 'white'; }}
                 onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.6)'; e.currentTarget.style.color = 'rgba(255,255,255,0.7)'; }}
               ><X size={13} /></button>
@@ -123,14 +142,12 @@ export function StoreTab({ game, storeCategory, selectedItem, onCategoryChange, 
               </div>
               <h2 style={{ fontSize: '20px', fontWeight: 900, lineHeight: 1.15, letterSpacing: '-0.02em', marginBottom: '16px', color: 'white' }}>{selectedItem.name}</h2>
               <div style={{ height: '1px', background: `linear-gradient(to right, ${selectedItem.rarityColor}40, transparent)`, marginBottom: '16px' }} />
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 600, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Price</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <span style={{ color: '#f59e0b', fontWeight: 900, fontSize: '14px' }}>⬡</span>
-                    <span style={{ fontSize: '18px', fontWeight: 900, color: 'white', letterSpacing: '-0.02em' }}>{selectedItem.price.toLocaleString()}</span>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(255,255,255,0.4)' }}>NT</span>
-                  </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <span style={{ fontSize: '10px', fontWeight: 600, color: 'rgba(255,255,255,0.35)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{t('price')}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span style={{ color: '#f59e0b', fontWeight: 900, fontSize: '14px' }}>⬡</span>
+                  <span style={{ fontSize: '18px', fontWeight: 900, color: 'white', letterSpacing: '-0.02em' }}>{selectedItem.price.toLocaleString()}</span>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(255,255,255,0.4)' }}>NT</span>
                 </div>
               </div>
               <button style={{ width: '100%', padding: '13px', borderRadius: '8px', border: 'none', background: `linear-gradient(135deg, ${selectedItem.rarityColor}, ${selectedItem.rarityColor}cc)`, color: 'white', fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', cursor: 'pointer', transition: 'opacity 0.15s, transform 0.15s', boxShadow: `0 6px 20px ${selectedItem.rarityColor}40`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
@@ -138,10 +155,10 @@ export function StoreTab({ game, storeCategory, selectedItem, onCategoryChange, 
                 onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'translateY(0)'; }}
               >
                 <span style={{ fontWeight: 900 }}>⬡</span>
-                Purchase for {selectedItem.price.toLocaleString()} NT
+                {selectedItem.price.toLocaleString()} NT
               </button>
               <p style={{ textAlign: 'center', fontSize: '9px', fontWeight: 600, color: 'rgba(255,255,255,0.18)', marginTop: '10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                Purchases are final and non-refundable
+                {t('purchaseFinal')}
               </p>
             </div>
           </div>

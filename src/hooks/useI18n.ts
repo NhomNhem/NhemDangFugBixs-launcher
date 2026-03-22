@@ -1,21 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Translation, translations } from '../types/i18n';
+import { translations } from '../types/i18n';
+import type { Translation } from '../types/i18n';
+
+export type Lang = 'en' | 'vi';
 
 export function useI18n() {
-  const [language, setLanguage] = useState<'en' | 'vi'>('vi');
-  const [t, setT] = useState<Translation>(translations.vi);
+  const [language, setLanguage] = useState<Lang>('en');
 
   useEffect(() => {
-    const savedLang = localStorage.getItem('language') as 'en' | 'vi';
-    if (savedLang && translations[savedLang]) {
-      setLanguage(savedLang);
-      setT(translations[savedLang]);
-    }
+    const saved = localStorage.getItem('language') as Lang | null;
+    if (saved === 'en' || saved === 'vi') setLanguage(saved);
   }, []);
 
-  const changeLanguage = (lang: 'en' | 'vi') => {
+  const t = (key: keyof Translation): string => translations[language][key];
+
+  const changeLanguage = (lang: Lang) => {
     setLanguage(lang);
-    setT(translations[lang]);
     localStorage.setItem('language', lang);
   };
 

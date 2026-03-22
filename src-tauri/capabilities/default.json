@@ -16,6 +16,16 @@
     "core:window:allow-set-focus",
     "core:window:allow-set-skip-taskbar",
     "core:tray:default",
-    "process:default"
+    "process:default",
+    "process:allow-exit",
+    "store:default",
+    "store:allow-load",
+    "store:allow-save",
+    "store:allow-get",
+    "store:allow-set",
+    "store:allow-delete",
+    "store:allow-has",
+    "store:allow-keys",
+    "store:allow-clear"
   ]
 }

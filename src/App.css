@@ -1,0 +1,288 @@
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+  cursor: default !important;
+}
+
+/* Force cursor visible everywhere */
+*, *::before, *::after {
+  cursor: inherit;
+}
+
+input::placeholder { color: rgba(255,255,255,0.3); }
+
+/* ── Login animations ── */
+@keyframes kenBurns {
+  0%   { transform: scale(1.08) translate(0, 0); }
+  50%  { transform: scale(1.14) translate(-1%, 0.5%); }
+  100% { transform: scale(1.08) translate(0, 0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(255,255,255,0.05); }
+  50%       { box-shadow: 0 0 40px rgba(255,255,255,0.12); }
+}
+
+.login-bg {
+  animation: kenBurns 20s ease-in-out infinite;
+}
+
+.login-overlay {
+  animation: fadeIn 1.2s ease both;
+}
+
+.login-card {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  animation-fill-mode: both;
+}
+
+.login-logo {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+}
+
+.login-title {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.login-field-1 {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
+}
+
+.login-field-2 {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.62s both;
+}
+
+.login-options {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.68s both;
+}
+
+.login-btn {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.74s both;
+}
+
+.login-footer {
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both;
+}
+
+.login-input-wrap {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.login-input-wrap:focus-within {
+  border-color: rgba(255,255,255,0.35) !important;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.05);
+}
+
+.login-btn-main {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.login-btn-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%);
+  background-size: 200% 100%;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.login-btn-main:hover::after {
+  opacity: 1;
+  animation: shimmer 0.6s ease;
+}
+
+.login-btn-main:hover {
+  transform: translateY(-1px);
+  background: #f1f5f9 !important;
+}
+
+.login-btn-main:active {
+  transform: scale(0.98) translateY(0);
+}
+
+/* ── Dashboard animations ── */
+@keyframes fadeInRight {
+  from { opacity: 0; transform: translateX(-20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes btnShimmer {
+  0%   { background-position: -300% center; }
+  100% { background-position: 300% center; }
+}
+
+@keyframes dashSlideUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dashFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideProgress {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+
+@keyframes sidebarItemIn {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.btn-shimmer {
+  background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.15) 50%, transparent 60%);
+  background-size: 300% 100%;
+  animation: btnShimmer 3s ease infinite;
+}
+
+.dashboard-enter {
+  animation: fadeIn 0.4s ease both;
+}
+
+/* Sidebar */
+.dash-sidebar {
+  animation: dashFadeIn 0.4s ease both;
+}
+
+.dash-sidebar-logo {
+  animation: sidebarItemIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.05s both;
+}
+
+.dash-sidebar-item-0 {
+  animation: sidebarItemIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.dash-sidebar-item-1 {
+  animation: sidebarItemIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+}
+
+.dash-sidebar-bottom {
+  animation: sidebarItemIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
+}
+
+/* Header */
+.dash-header {
+  animation: dashSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+}
+
+/* Content stagger */
+.dash-badge {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.dash-title {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.dash-tags {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+}
+
+.dash-desc {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+.dash-actions {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.49s both;
+}
+
+.dash-links {
+  animation: dashSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.55s both;
+}
+
+/* Footer */
+.dash-footer {
+  animation: dashSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+/* Banner crossfade */
+.dash-banner {
+  animation: dashFadeIn 0.6s ease both;
+}
+
+/* Game switch content re-animate */
+.game-content-enter {
+  animation: dashSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Store item detail panel slide-in */
+@keyframes storeDetailIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Drag zones use default cursor — dragging still works via startDragging() */
+.drag-zone {
+  cursor: default;
+}
+
+/* ── Custom Scrollbar ── */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background 0.2s;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.45);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px #22c55e; }
+  50%       { opacity: 0.4; box-shadow: 0 0 3px #22c55e; }
+}
